@@ -4,7 +4,7 @@ import { AREA_LABEL, declaredProfile, OBLIGATIONS, scorePolicy, STATUS_LABEL, to
 import { userById, type PolicyCheck } from '../platform';
 import { act, toast, usePlatform } from '../store';
 import { Card, cx, Empty, fmtDateTime, gbp, Modal, PageHeader, SectionTitle } from '../ui/kit';
-import { DEMO_CUSTOMER, DEMO_DOC_NAME, DEMO_POLICY, OBSERVED_WEEKS, profileDrift } from '../policyDemo';
+import { DEMO_CUSTOMER, DEMO_DOC_NAME, DEMO_POLICY, firstBreachWeek, INCIDENT_RULES, OBSERVED_WEEKS, profileDrift } from '../policyDemo';
 
 const OB = new Map(OBLIGATIONS.map((o) => [o.id, o]));
 const statusChip = (s: PolicyStatus) => (s === 'met' ? 'chip-low' : s === 'partial' ? 'chip-med' : 'chip-high');
@@ -21,7 +21,7 @@ export function PolicyPage() {
   const sel = checks.find((c) => c.id === selId) ?? checks[checks.length - 1];
   return (
     <div>
-      <PageHeader eyebrow="Govern" title="Policy check"
+      <PageHeader eyebrow="Govern" title="AML compliance check"
         sub="Regulated business customers, such as gold dealers and crypto firms, must have their own anti money laundering controls. Upload a customer's AML policy and Veto checks it against the Money Laundering Regulations 2017, sentence by sentence, and compares the activity it declared with what the account shows."
         right={sel && <button className="btn btn-primary no-print" onClick={() => window.print()}><LuPrinter /> Evidence pack (print or PDF)</button>} />
       <div className="grid gap-4 xl:grid-cols-[380px_1fr]">
@@ -132,6 +132,8 @@ function Result({ chk }: { chk: PolicyCheck }) {
         </Card>
       )}
 
+      {drift?.flagged && <IncidentReview chk={chk} />}
+
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-6">
         {signed.byArea.map((a) => (
           <button key={a.area} onClick={() => setArea(area === a.area ? 'all' : a.area)} className={cx('card card-hover p-3 text-left', area === a.area && 'ring-1 ring-[var(--accent)]')}>
@@ -163,6 +165,33 @@ function Result({ chk }: { chk: PolicyCheck }) {
       </Card>
       <p className="t3 text-[11.5px]">Readiness support, not legal advice. Fictional customer and synthetic account data. Sources link to legislation.gov.uk and GOV.UK.</p>
     </div>
+  );
+}
+
+/** When the account shows an AML pattern: which of the customer's own rules were missed, and the fix for each. */
+function IncidentReview({ chk }: { chk: PolicyCheck }) {
+  const byId = new Map(chk.output.results.map((r) => [r.id, r]));
+  const week = firstBreachWeek(chk.output.profile.annualTurnover);
+  const missed = INCIDENT_RULES.filter((x) => finalStatus(chk, byId.get(x.id)!) !== 'met').length;
+  return (
+    <Card>
+      <SectionTitle title="AML incident review: which rules were missed, and the fix" sub={`Cash outside the declared profile from week ${week ?? 'n/a'}. ${missed} of ${INCIDENT_RULES.length} controls that should have caught it are missing or incomplete in the customer's policy.`} />
+      <div className="overflow-x-auto">
+        <table className="w-full text-[12.5px]">
+          <thead><tr className="t3 text-left text-[11px] uppercase tracking-wide"><th className="py-2 pr-3">Rule</th><th className="py-2 pr-3">What should have happened</th><th className="py-2 pr-3">In the policy</th><th className="py-2">Fix</th></tr></thead>
+          <tbody className="divide-y hairline">
+            {INCIDENT_RULES.map((x) => { const o = OB.get(x.id)!; const r = byId.get(x.id)!; const st = finalStatus(chk, r); return (
+              <tr key={x.id} className="align-top">
+                <td className="py-2.5 pr-3"><div className="font-medium">{o.title}</div><a href={o.url} target="_blank" rel="noreferrer" className="t3 text-[11px] hover:underline">{o.id} · {o.source}</a></td>
+                <td className="t2 py-2.5 pr-3">{x.should}</td>
+                <td className="py-2.5 pr-3"><span className={cx('chip h-[20px] text-[10.5px]', statusChip(st))}>{STATUS_LABEL[st]}</span>{r.quote && <div className="t3 mt-1 text-[11.5px] italic">"{r.quote}"</div>}</td>
+                <td className="py-2.5">{st === 'met' ? <span className="t3">Rule in place. It was not applied to the account.</span> : o.fix}</td>
+              </tr>
+            ); })}
+          </tbody>
+        </table>
+      </div>
+    </Card>
   );
 }
 

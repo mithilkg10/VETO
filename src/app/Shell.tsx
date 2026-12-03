@@ -28,7 +28,7 @@ const NAV: { group: string; items: { to: string; label: string; icon: ReactNode;
     { to: '/registry', label: 'Case registry', icon: <LuFolderOpen /> },
     { to: '/audit', label: 'Audit log', icon: <LuScrollText /> },
     { to: '/reports', label: 'Reports and SARs', icon: <LuFileText /> },
-    { to: '/policy', label: 'Policy check', icon: <LuFileSearch /> },
+    { to: '/policy', label: 'AML compliance', icon: <LuFileSearch /> },
     { to: '/about', label: 'How it works', icon: <LuInfo /> },
   ] },
 ];
@@ -74,7 +74,7 @@ function Sidebar({ onNav }: { onNav?: () => void }) {
   );
 }
 
-const PAGES: [string, string][] = [['Command centre', '/overview'], ['Alert queue', '/queue'], ['Mule network', '/network'], ['Customer app', '/simulator'], ['Scenario lab', '/lab'], ['Rules studio', '/rules'], ['Fairness and quality', '/fairness'], ['Audit log', '/audit'], ['Reports and SARs', '/reports'], ['Policy check', '/policy'], ['How it works', '/about']];
+const PAGES: [string, string][] = [['Command centre', '/overview'], ['Alert queue', '/queue'], ['Mule network', '/network'], ['Customer app', '/simulator'], ['Scenario lab', '/lab'], ['Rules studio', '/rules'], ['Fairness and quality', '/fairness'], ['Audit log', '/audit'], ['Reports and SARs', '/reports'], ['AML compliance', '/policy'], ['How it works', '/about']];
 
 function SearchBox() {
   const p = usePlatform();

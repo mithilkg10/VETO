@@ -22,7 +22,7 @@ import { PolicyPage } from './app/pages/Policy';
 
 const TITLES: Record<string, string> = {
   desk: 'My desk', registry: 'Case registry', overview: 'Command centre', queue: 'Alert queue', cases: 'Case', network: 'Mule network', simulator: 'Customer app',
-  lab: 'Scenario lab', rules: 'Rules studio', fairness: 'Fairness and quality', audit: 'Audit log', reports: 'Reports', policy: 'Policy check', about: 'How it works', login: 'Sign in',
+  lab: 'Scenario lab', rules: 'Rules studio', fairness: 'Fairness and quality', audit: 'Audit log', reports: 'Reports', policy: 'AML compliance', about: 'How it works', login: 'Sign in',
 };
 
 function Routes() {

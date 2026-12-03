@@ -84,3 +84,11 @@ test('platform: replay rebuilds the same checks', () => {
   assert.equal(q.policyChecks[0].reviews.size, 1);
   assert.equal(q.audit.at(-1)!.hash, p.audit.at(-1)!.hash);
 });
+
+test('incident review: first breach week and missed rules for the demo', async () => {
+  const { firstBreachWeek, INCIDENT_RULES } = await import('../src/app/policyDemo');
+  const o = checkPolicy(DEMO_POLICY);
+  assert.equal(firstBreachWeek(o.profile.annualTurnover), 4);
+  const missed = INCIDENT_RULES.filter((x) => o.results.find((r) => r.id === x.id)!.status !== 'met').map((x) => x.id);
+  assert.deepEqual(missed, ['PC09', 'PC07', 'PC05', 'PC08', 'PC12']);
+});

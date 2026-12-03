@@ -59,3 +59,27 @@ export function profileDrift(declared: DeclaredProfile): Drift | null {
   const text = flagged ? `Activity outside declared profile: ${parts.join('; ')}. Review required under MLR 2017 regulation 28(11).` : 'Activity is within the declared profile.';
   return { declaredTwelveWeeks, observedTwelveWeeks: observed, ratio, cash, cashDeclaredNone, flagged, text };
 }
+
+/**
+ * AML incident review: when the account shows a money laundering pattern, these are the
+ * obligations that should have stopped it, in the order they would have acted.
+ */
+export const INCIDENT_RULES: { id: string; should: string }[] = [
+  { id: 'PC04', should: 'Record at onboarding that the customer expects about £3.5m a year and no cash.' },
+  { id: 'PC09', should: 'Monitoring rules tuned to this customer: any cash at all is unusual for it.' },
+  { id: 'PC07', should: 'Week 4: first cash deposit departs from the declared profile, so the file is reviewed and escalated.' },
+  { id: 'PC05', should: 'Large cash from new sources triggers enhanced due diligence and senior sign off.' },
+  { id: 'PC08', should: 'The customer file and expected activity are refreshed after the review.' },
+  { id: 'PC12', should: 'The nominated officer decides on a suspicious activity report within a set time and records why.' },
+];
+
+/** First week in which cumulative deposits ran ahead of the declared run rate. */
+export function firstBreachWeek(declaredAnnual: number | undefined): number | null {
+  let cum = 0;
+  const weekly = (declaredAnnual ?? 0) / 52;
+  for (const w of OBSERVED_WEEKS) {
+    cum += w.cash + w.other;
+    if (w.cash > 0 && (declaredAnnual === undefined || cum > weekly * w.week)) return w.week;
+  }
+  return null;
+}
