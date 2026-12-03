@@ -15,6 +15,7 @@ import type { ScoredRecord } from '../engine/metrics';
 import { Rng, MIN, HOUR, DAY } from '../engine/rng';
 import { sha256 } from '../engine/sha256';
 import { callScript, caseSummary, sarNarrative, type CopilotInput } from '../engine/copilot';
+import { checkPolicy, OBLIGATIONS, STATUS_LABEL as POLICY_STATUS_LABEL, type CheckOutput, type PolicyStatus } from '../engine/policy';
 import { TYPOLOGY_LABEL, type Customer, type ID, type Payee, type Transaction, type TruthLabel, type Typology } from '../engine/types';
 
 export type Role = 'L1' | 'L2' | 'LEAD';
@@ -106,7 +107,12 @@ export type Action =
   | { type: 'publish_config'; at: number; config: EngineConfig; summary: string }
   | { type: 'sim_pay'; at: number; spec: SimSpec }
   | { type: 'sim_answer'; at: number; simId: string; answer: 'yes' | 'no' }
-  | { type: 'lab_step'; at: number; runId: string; kind: LabKind; step: number };
+  | { type: 'lab_step'; at: number; runId: string; kind: LabKind; step: number }
+  | { type: 'policy_check'; at: number; customer: string; docName: string; text: string; drift?: string }
+  | { type: 'policy_review'; at: number; checkId: string; obligationId: string; decision: 'approved' | 'overridden'; status: PolicyStatus; note: string };
+
+export interface PolicyReview { obligationId: string; decision: 'approved' | 'overridden'; status: PolicyStatus; note: string; by: string; at: number }
+export interface PolicyCheck { id: string; at: number; by: string; customer: string; docName: string; text: string; output: CheckOutput; reviews: Map<string, PolicyReview>; drift?: string }
 
 export class PermissionError extends Error {}
 
@@ -138,6 +144,7 @@ export class Platform {
   notifications: Notification[] = [];
   sims = new Map<string, SimResult>();
   labRuns = new Map<string, LabRun>();
+  policyChecks: PolicyCheck[] = [];
   revealed: { customerId: ID; field: string; reason: string; at: number; by: string }[] = [];
   user: User = DEMO_USERS.L2;
   loggedIn = false;
@@ -635,6 +642,35 @@ export class Platform {
       case 'sim_pay': return this.simPay(a.spec);
       case 'sim_answer': return this.simAnswer(a.simId, a.answer);
       case 'lab_step': return this.labStep(a.runId, a.kind, a.step);
+      case 'policy_check': {
+        const text = a.text.trim();
+        if (text.length < 40) throw new Error('The document is too short to check. Upload or paste the full policy.');
+        if (text.length > 200_000) throw new Error('The document is too long for this prototype (200,000 characters at most).');
+        const output = checkPolicy(text);
+        const id = this.nextId('POL', 100);
+        this.policyChecks.push({ id, at: a.at, by: u.id, customer: a.customer.trim() || 'Unnamed customer', docName: a.docName, text, output, reviews: new Map(), drift: a.drift });
+        const gaps = output.results.filter((r) => r.status === 'missing').length;
+        const partial = output.results.filter((r) => r.status === 'partial').length;
+        this.auditLog(u, 'POLICY_CHECKED', id, `${a.customer} · ${a.docName} · score ${output.score.score} (${output.score.rag}) · ${gaps} missing, ${partial} partial`);
+        if (a.drift) this.auditLog(SYSTEM, 'PROFILE_DRIFT', id, a.drift);
+        return;
+      }
+      case 'policy_review': {
+        const chk = this.policyChecks.find((c) => c.id === a.checkId);
+        if (!chk) throw new Error(`Policy check ${a.checkId} not found`);
+        if (!can(u.role, 'approve')) throw new PermissionError('Only a Senior Analyst or the Financial Crime Lead can sign off policy results.');
+        if (!OBLIGATIONS.some((o) => o.id === a.obligationId)) throw new Error('Unknown obligation');
+        const engine = chk.output.results.find((r) => r.id === a.obligationId)!;
+        if (a.decision === 'overridden') {
+          if (a.note.trim().length < 5) throw new Error('An override needs a reason of at least 5 characters.');
+          if (a.status !== 'missing' && !engine.quote) throw new Error('No quote, no pass: a result with no policy sentence cannot be raised above Missing.');
+        }
+        const status = a.decision === 'approved' ? engine.status : a.status;
+        chk.reviews.set(a.obligationId, { obligationId: a.obligationId, decision: a.decision, status, note: a.note.trim(), by: u.id, at: a.at });
+        this.auditLog(u, a.decision === 'approved' ? 'POLICY_APPROVED' : 'POLICY_OVERRIDDEN', `${chk.id}/${a.obligationId}`,
+          a.decision === 'approved' ? `${POLICY_STATUS_LABEL[status]} confirmed` : `${POLICY_STATUS_LABEL[engine.status]} changed to ${POLICY_STATUS_LABEL[status]}: ${a.note.trim()}`);
+        return;
+      }
     }
   }
 

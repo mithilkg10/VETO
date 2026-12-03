@@ -18,10 +18,11 @@ import { AboutPage } from './app/pages/About';
 import { NotFound } from './app/pages/NotFound';
 import { DeskPage } from './app/pages/Desk';
 import { RegistryPage } from './app/pages/Registry';
+import { PolicyPage } from './app/pages/Policy';
 
 const TITLES: Record<string, string> = {
   desk: 'My desk', registry: 'Case registry', overview: 'Command centre', queue: 'Alert queue', cases: 'Case', network: 'Mule network', simulator: 'Customer app',
-  lab: 'Scenario lab', rules: 'Rules studio', fairness: 'Fairness and quality', audit: 'Audit log', reports: 'Reports', about: 'How it works', login: 'Sign in',
+  lab: 'Scenario lab', rules: 'Rules studio', fairness: 'Fairness and quality', audit: 'Audit log', reports: 'Reports', policy: 'Policy check', about: 'How it works', login: 'Sign in',
 };
 
 function Routes() {
@@ -50,6 +51,7 @@ function Routes() {
     case 'fairness': page = <FairnessPage />; break;
     case 'audit': page = <AuditPage />; break;
     case 'reports': page = <ReportsPage />; break;
+    case 'policy': page = <PolicyPage />; break;
     case 'about': page = <AboutPage />; break;
     default: page = <NotFound />;
   }

@@ -7,7 +7,7 @@
   "scripts": {
     "build": "node build.mjs",
     "build:artifact": "node build.mjs --hash",
-    "test": "tsx --test tests/engine.test.ts tests/platform.test.ts",
+    "test": "tsx --test tests/engine.test.ts tests/platform.test.ts tests/policy.test.ts",
     "typecheck": "tsc -p tsconfig.engine.json",
     "test:e2e": "node serve.mjs & node tests/full_e2e.mjs",
     "test:artifact": "node tests/hash_e2e.mjs"

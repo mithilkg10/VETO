@@ -149,6 +149,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
   html, body { background: #fff !important; color: #111 !important; }
   :root { --text: #111; --text-2: #333; --text-3: #666; --panel: #fff; --border: #ddd; }
   .print-page { padding: 0 !important; }
+  .print-only { display: block !important; margin-bottom: 12px; }
 }
 
 /* ---------- login motion ---------- */

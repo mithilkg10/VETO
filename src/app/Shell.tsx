@@ -4,7 +4,7 @@ import { Ambient, Brand } from './ui/brand';
 import { ACCOUNTS, userById, type NotifKind } from './platform';
 import {
   LuLayoutDashboard, LuListChecks, LuNetwork, LuSmartphone, LuFlaskConical, LuSlidersHorizontal, LuScale, LuScrollText,
-  LuFileText, LuInfo, LuSearch, LuSun, LuMoon, LuRotateCcw, LuMenu, LuX, LuChevronDown, LuKeyboard, LuArrowRight, LuCheck,
+  LuFileText, LuFileSearch, LuInfo, LuSearch, LuSun, LuMoon, LuRotateCcw, LuMenu, LuX, LuChevronDown, LuKeyboard, LuArrowRight, LuCheck,
 } from 'react-icons/lu';
 import { ROLE_LABEL, type Role } from './platform';
 import { act, navigate, resetSession, sessionEndsAt, setTheme, toast, useNow, usePath, usePlatform } from './store';
@@ -28,6 +28,7 @@ const NAV: { group: string; items: { to: string; label: string; icon: ReactNode;
     { to: '/registry', label: 'Case registry', icon: <LuFolderOpen /> },
     { to: '/audit', label: 'Audit log', icon: <LuScrollText /> },
     { to: '/reports', label: 'Reports and SARs', icon: <LuFileText /> },
+    { to: '/policy', label: 'Policy check', icon: <LuFileSearch /> },
     { to: '/about', label: 'How it works', icon: <LuInfo /> },
   ] },
 ];
@@ -73,7 +74,7 @@ function Sidebar({ onNav }: { onNav?: () => void }) {
   );
 }
 
-const PAGES: [string, string][] = [['Command centre', '/overview'], ['Alert queue', '/queue'], ['Mule network', '/network'], ['Customer app', '/simulator'], ['Scenario lab', '/lab'], ['Rules studio', '/rules'], ['Fairness and quality', '/fairness'], ['Audit log', '/audit'], ['Reports and SARs', '/reports'], ['How it works', '/about']];
+const PAGES: [string, string][] = [['Command centre', '/overview'], ['Alert queue', '/queue'], ['Mule network', '/network'], ['Customer app', '/simulator'], ['Scenario lab', '/lab'], ['Rules studio', '/rules'], ['Fairness and quality', '/fairness'], ['Audit log', '/audit'], ['Reports and SARs', '/reports'], ['Policy check', '/policy'], ['How it works', '/about']];
 
 function SearchBox() {
   const p = usePlatform();
